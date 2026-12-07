@@ -1,0 +1,1 @@
+{"appId":"com.lembrameme.app","appName":"Lembra Meme!","backgroundColor":"#10182b","plugins":{"LocalNotifications":{"iconColor":"#ff7a1a","smallIcon":"ic_stat_lembra"}},"server":{"androidScheme":"https"},"webDir":"www"}
