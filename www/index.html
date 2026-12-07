@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10182b">
+  <title>Lembra Meme!</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="splash" aria-hidden="true">
+    <img src="icon.png" alt="">
+    <strong>Lembra Meme!</strong>
+    <span>Acordando o esquecimento...</span>
+  </div>
+
+  <header class="app-header">
+    <img src="icon.png" alt="" class="header-icon">
+    <div>
+      <h1>Lembra Meme!</h1>
+      <p id="header-date">Seu fiscal oficial contra o esquecimento</p>
+    </div>
+    <button id="btn-test-top" class="icon-button" type="button" aria-label="Testar notificação">🔔</button>
+  </header>
+
+  <main>
+    <section id="tab-hoje" class="tab active">
+      <div id="permission-card" class="alert-card hidden">
+        <div>
+          <strong>Ativa as notificações, Ed</strong>
+          <p>Sem permissão, o meme fica preso dentro do app e não consegue te cobrar.</p>
+        </div>
+        <button id="btn-permission" class="primary" type="button">Ativar</button>
+      </div>
+
+      <article class="hero-card">
+        <div class="hero-copy">
+          <span class="eyebrow">Próxima cobrança</span>
+          <h2 id="next-title">Carregando...</h2>
+          <p id="next-detail"></p>
+          <div class="hero-actions">
+            <button id="btn-next-done" class="primary" type="button">Já fiz</button>
+            <button id="btn-next-snooze" class="secondary" type="button">Adiar 10 min</button>
+          </div>
+        </div>
+        <img id="hero-meme" src="assets/meme-01.jpg" alt="Meme ilustrado de lembrete">
+      </article>
+
+      <div class="stats-grid">
+        <article class="stat-card"><strong id="stat-progress">0/0</strong><span>feitos hoje</span></article>
+        <article class="stat-card"><strong id="stat-streak">0</strong><span>dias de sequência</span></article>
+        <article class="stat-card"><strong id="stat-active">0</strong><span>lembretes ativos</span></article>
+      </div>
+      <div class="progress-wrap" aria-label="Progresso de hoje"><div id="progress-bar"></div></div>
+
+      <div class="section-title">
+        <h2>Hoje</h2>
+        <button id="btn-add-today" class="small-primary" type="button">+ Novo</button>
+      </div>
+      <div id="today-list" class="list"></div>
+
+      <article class="meme-card">
+        <img id="daily-meme" src="assets/meme-02.jpg" alt="Meme ilustrado do dia">
+        <div>
+          <span class="eyebrow">Meme fiscal do momento</span>
+          <p id="daily-caption"></p>
+          <button id="btn-random-meme" class="secondary" type="button">Outro meme</button>
+        </div>
+      </article>
+    </section>
+
+    <section id="tab-lembretes" class="tab">
+      <div class="section-title">
+        <div>
+          <h2>Meus lembretes</h2>
+          <p class="muted">Creatina, água e tudo que sua memória tenta esconder.</p>
+        </div>
+        <button id="btn-add" class="small-primary" type="button">+ Novo</button>
+      </div>
+      <div id="reminder-list" class="list"></div>
+
+      <div class="section-title suggestions-title">
+        <div>
+          <h2>Sugestões do Rogério</h2>
+          <p class="muted">Coisas úteis que eu lembrei por você.</p>
+        </div>
+      </div>
+      <div id="suggestion-list" class="list"></div>
+    </section>
+
+    <section id="tab-memes" class="tab">
+      <div class="section-title">
+        <div>
+          <h2>Central de memes</h2>
+          <p class="muted">12 fiscais ilustrados trabalhando contra o esquecimento.</p>
+        </div>
+        <button id="btn-shuffle-memes" class="small-primary" type="button">Embaralhar</button>
+      </div>
+      <div id="meme-grid" class="meme-grid"></div>
+    </section>
+
+    <section id="tab-ajustes" class="tab">
+      <div class="section-title">
+        <div>
+          <h2>Ajustes</h2>
+          <p class="muted">Deixa a cobrança do seu jeito.</p>
+        </div>
+      </div>
+
+      <article class="settings-card">
+        <h3>Intensidade dos memes</h3>
+        <p>Controla o tom das frases nas notificações.</p>
+        <div class="segmented" id="meme-level">
+          <button type="button" data-level="leve">Leve</button>
+          <button type="button" data-level="normal">Normal</button>
+          <button type="button" data-level="zoeira">Zoeira</button>
+        </div>
+      </article>
+
+      <article class="settings-card">
+        <h3>Notificações</h3>
+        <p id="notification-status">Verificando permissão...</p>
+        <div class="button-row">
+          <button id="btn-request-notifications" class="primary" type="button">Permitir notificações</button>
+          <button id="btn-test-notification" class="secondary" type="button">Testar em 5 segundos</button>
+        </div>
+        <p id="exact-status" class="muted"></p>
+        <button id="btn-exact-settings" class="text-button hidden" type="button">Abrir ajuste de alarmes exatos</button>
+      </article>
+
+      <article class="settings-card">
+        <h3>Backup dos lembretes</h3>
+        <p>Exporte antes de desinstalar ou trocar de celular. O arquivo guarda lembretes, histórico e ajustes.</p>
+        <div class="button-row">
+          <button id="btn-export" class="primary" type="button">Exportar backup</button>
+          <label class="secondary file-label" for="import-file">Importar backup</label>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </article>
+
+      <article class="settings-card">
+        <h3>Sobre</h3>
+        <p><strong>Lembra Meme! 1.0.0</strong></p>
+        <p>Os lembretes ficam salvos neste aparelho e as notificações são locais, sem precisar de internet. O app agenda os próximos 30 dias e renova a agenda sempre que você abre ou mexe em um lembrete.</p>
+      </article>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button type="button" class="active" data-tab="tab-hoje"><span>🏠</span>Hoje</button>
+    <button type="button" data-tab="tab-lembretes"><span>⏰</span>Lembretes</button>
+    <button type="button" data-tab="tab-memes"><span>😂</span>Memes</button>
+    <button type="button" data-tab="tab-ajustes"><span>⚙️</span>Ajustes</button>
+  </nav>
+
+  <div id="editor-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+    <form id="editor-form" class="modal-card">
+      <div class="modal-head">
+        <h2 id="editor-title">Novo lembrete</h2>
+        <button id="btn-close-editor" class="icon-button" type="button" aria-label="Fechar">×</button>
+      </div>
+      <input id="field-id" type="hidden">
+      <label>O que precisa lembrar?
+        <input id="field-title" type="text" maxlength="80" placeholder="Ex.: Tomar creatina" required>
+      </label>
+      <label>Detalhe opcional
+        <textarea id="field-note" maxlength="220" rows="3" placeholder="Ex.: Uma dose com água"></textarea>
+      </label>
+      <div class="form-grid">
+        <label>Horário
+          <input id="field-time" type="time" value="08:00" required>
+        </label>
+        <label>Ícone
+          <select id="field-icon">
+            <option>💪</option><option>💧</option><option>⏰</option><option>🍦</option>
+            <option>💊</option><option>🏋️</option><option>🧾</option><option>🌅</option>
+            <option>🍨</option><option>📱</option><option>❤️</option><option>⭐</option>
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Dias da semana</legend>
+        <div id="day-picker" class="day-picker"></div>
+      </fieldset>
+      <label class="switch-row">
+        <span><strong>Cobrar de novo</strong><small>Se não marcar como feito, avisa outra vez em 10 minutos.</small></span>
+        <input id="field-nag" type="checkbox" checked>
+      </label>
+      <label class="switch-row">
+        <span><strong>Lembrete ativo</strong><small>Desligado ele fica salvo, mas não notifica.</small></span>
+        <input id="field-enabled" type="checkbox" checked>
+      </label>
+      <p id="editor-error" class="error" role="alert"></p>
+      <div class="button-row modal-actions">
+        <button id="btn-delete-reminder" class="danger hidden" type="button">Excluir</button>
+        <button class="primary grow" type="submit">Salvar lembrete</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="meme-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="meme-modal-caption">
+    <article class="modal-card meme-modal">
+      <button id="btn-close-meme" class="icon-button modal-close" type="button" aria-label="Fechar">×</button>
+      <img id="meme-modal-image" src="assets/meme-01.jpg" alt="Meme ilustrado ampliado">
+      <p id="meme-modal-caption"></p>
+      <button id="btn-next-meme" class="primary" type="button">Outro meme</button>
+    </article>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
