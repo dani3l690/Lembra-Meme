@@ -34,6 +34,52 @@
         <button id="btn-permission" class="primary" type="button">Ativar</button>
       </div>
 
+      <article id="health-card" class="health-card">
+        <div class="health-head">
+          <div>
+            <span class="eyebrow">Creatina + água</span>
+            <h2>Meta de hoje: 3 litros</h2>
+            <p id="health-next" class="muted">Sorteando os horários de hoje...</p>
+          </div>
+          <div class="health-badge" aria-hidden="true">💪💧</div>
+        </div>
+
+        <div class="water-summary">
+          <strong id="water-total">0 ml</strong>
+          <span id="water-remaining">faltam 3.000 ml</span>
+        </div>
+        <div class="progress-wrap water-progress" aria-label="Progresso da água de hoje"><div id="water-bar"></div></div>
+        <div class="button-row health-actions">
+          <button id="btn-water-250" class="primary" type="button">+ 250 ml</button>
+          <button id="btn-water-500" class="primary" type="button">+ 500 ml</button>
+          <button id="btn-water-undo" class="secondary" type="button">Desfazer último</button>
+        </div>
+        <div class="water-adjust">
+          <label for="water-adjust-input">Ajustar total de hoje (ml)</label>
+          <div>
+            <input id="water-adjust-input" type="number" min="0" max="10000" step="50" inputmode="numeric" placeholder="Ex.: 1750">
+            <button id="btn-water-set" class="secondary" type="button">Definir</button>
+          </div>
+        </div>
+
+        <div class="creatine-row">
+          <div>
+            <strong>Creatina de hoje</strong>
+            <p id="creatine-status" class="muted">Ainda não confirmada.</p>
+          </div>
+          <div class="button-row">
+            <button id="btn-creatine-done" class="primary" type="button">Tomei</button>
+            <button id="btn-creatine-not" class="secondary" type="button">Não tomei</button>
+          </div>
+        </div>
+        <p id="health-streak" class="muted health-streak"></p>
+        <div id="health-schedule" class="health-schedule" aria-label="Horários sorteados de hoje"></div>
+        <details class="health-history">
+          <summary>Últimos 7 dias</summary>
+          <div id="health-history-list"></div>
+        </details>
+      </article>
+
       <article class="hero-card">
         <div class="hero-copy">
           <span class="eyebrow">Próxima cobrança</span>
@@ -127,6 +173,11 @@
         </div>
         <p id="exact-status" class="muted"></p>
         <button id="btn-exact-settings" class="text-button hidden" type="button">Abrir ajuste de alarmes exatos</button>
+        <p id="schedule-status" class="muted">Agenda de notificações: verificando...</p>
+        <div class="button-row">
+          <button id="btn-reschedule" class="secondary" type="button">Reagendar lembretes agora</button>
+        </div>
+        <p class="muted">Se o Android atrasar avisos com o app fechado, deixe as notificações permitidas e, nas configurações do aparelho, coloque o Lembra Meme! sem restrição de bateria (Bateria do app: sem restrições / não otimizar).</p>
       </article>
 
       <article class="settings-card">
@@ -141,8 +192,8 @@
 
       <article class="settings-card">
         <h3>Sobre</h3>
-        <p><strong>Lembra Meme! 1.0.0</strong></p>
-        <p>Os lembretes ficam salvos neste aparelho e as notificações são locais, sem precisar de internet. O app agenda os próximos 30 dias e renova a agenda sempre que você abre ou mexe em um lembrete.</p>
+        <p><strong>Lembra Meme! 1.1.0</strong></p>
+        <p>Os lembretes ficam salvos neste aparelho e as notificações são locais, sem precisar de internet. O app agenda os próximos 30 dias, sorteia 4 horários diários de creatina + água dentro das janelas da manhã, meio do dia, tarde e começo da noite, e renova a agenda sempre que você abre ou mexe em um lembrete.</p>
       </article>
     </section>
   </main>

@@ -32,6 +32,7 @@ let editorDays = new Set([0, 1, 2, 3, 4, 5, 6]);
 let memeIndex = Math.abs(state.lastMemeIndex || 0) % MEMES.length;
 let toastTimer = null;
 let actionListenerReady = false;
+let scheduleInfo = { count: null, nextAt: null, pending: null };
 
 function loadState() {
   try {
@@ -39,13 +40,14 @@ function loadState() {
     if (!raw) return Logic.defaultState();
     const parsed = JSON.parse(raw);
     const normalized = Logic.normalizeState(parsed);
-    return normalized.reminders.length ? normalized : Logic.defaultState();
+    return normalized.reminders.length || parsed.health || Number(parsed.version) >= 2 ? normalized : Logic.defaultState();
   } catch (error) {
     return Logic.defaultState();
   }
 }
 
 function saveState() {
+  state = Logic.ensureHealthSchedule(state, new Date(), 30);
   state = Logic.normalizeState(state);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { /* aparelho sem espaço */ }
 }
@@ -111,6 +113,61 @@ function randomMeme(updateHero) {
   saveState();
 }
 
+
+function formatMl(value) {
+  return Number(value || 0).toLocaleString('pt-BR') + ' ml';
+}
+
+function renderHealth(now) {
+  const key = Logic.dateKey(now);
+  const day = Logic.healthDay(state, key);
+  const goal = Logic.WATER_GOAL_ML;
+  const remaining = Math.max(0, goal - day.waterMl);
+  $('water-total').textContent = formatMl(day.waterMl) + ' de ' + formatMl(goal);
+  $('water-remaining').textContent = remaining ? 'faltam ' + formatMl(remaining) : 'meta batida hoje 🎉';
+  $('water-bar').style.width = Math.min(100, Math.round(day.waterMl / goal * 100)) + '%';
+  $('btn-water-undo').disabled = !day.waterEntries.length;
+  $('creatine-status').textContent = day.creatine === 'done'
+    ? 'Confirmada hoje ✅'
+    : day.creatine === 'not' ? 'Marcada como não tomada hoje.' : 'Ainda não confirmada.';
+  $('btn-creatine-done').classList.toggle('secondary', day.creatine === 'done');
+  $('btn-creatine-done').classList.toggle('primary', day.creatine !== 'done');
+  $('health-streak').textContent = 'Sequência: creatina ' + Logic.healthStreak(state, now, 'creatine') +
+    ' dia(s) · meta de água ' + Logic.healthStreak(state, now, 'water') + ' dia(s).';
+
+  const occurrences = Logic.healthOccurrences(state, now);
+  const complete = Logic.healthComplete(day);
+  const next = occurrences.find(item => item.at > now);
+  $('health-next').textContent = complete
+    ? 'Creatina confirmada e meta de água batida. Os próximos avisos de hoje foram pausados.'
+    : next
+      ? 'Próximo aviso sorteado: hoje às ' + next.time + ' (' + next.window.label.toLowerCase() + ').'
+      : 'Os avisos de hoje já passaram; amanhã sorteia horários novos.';
+  $('health-schedule').innerHTML = occurrences.map(item =>
+    '<span class="pill">' + escapeHtml(item.window.label) + ' · ' + escapeHtml(item.time) + '</span>'
+  ).join('');
+
+  const rows = [];
+  for (let offset = 0; offset < 7; offset++) {
+    const date = Logic.addDays(now, -offset);
+    const itemKey = Logic.dateKey(date);
+    const item = Logic.healthDay(state, itemKey);
+    rows.push('<div class="health-history-row"><span>' +
+      escapeHtml(offset === 0 ? 'Hoje' : date.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })) +
+      '</span><span>' + formatMl(item.waterMl) + ' · creatina ' +
+      (item.creatine === 'done' ? 'sim' : item.creatine === 'not' ? 'não' : 'sem confirmar') + '</span></div>');
+  }
+  $('health-history-list').innerHTML = rows.join('');
+}
+
+function openHealthPanel(message) {
+  document.querySelectorAll('.bottom-nav button').forEach(item => item.classList.toggle('active', item.dataset.tab === 'tab-hoje'));
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.id === 'tab-hoje'));
+  render();
+  $('health-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (message) showToast(message);
+}
+
 function renderNext(now) {
   currentNext = Logic.nextReminder(state, now);
   const doneButton = $('btn-next-done');
@@ -120,6 +177,7 @@ function renderNext(now) {
     $('next-detail').textContent = 'Ative um lembrete ou crie outro para o meme voltar ao trabalho.';
     doneButton.disabled = true;
     snoozeButton.disabled = true;
+    doneButton.textContent = 'Já fiz';
     return;
   }
   const { reminder, at } = currentNext;
@@ -128,6 +186,7 @@ function renderNext(now) {
     (reminder.note ? ' — ' + reminder.note : '');
   doneButton.disabled = false;
   snoozeButton.disabled = false;
+  doneButton.textContent = currentNext.health ? 'Confirmar agora' : 'Já fiz';
 }
 
 function renderStats(now) {
@@ -262,11 +321,22 @@ function renderSettings() {
     $('exact-status').textContent = '';
     $('btn-exact-settings').classList.add('hidden');
   }
+  if (permissionState === 'web') {
+    $('schedule-status').textContent = 'Agenda de notificações: prévia no navegador; no APK ela é conferida no aparelho.';
+  } else if (scheduleInfo.pending == null) {
+    $('schedule-status').textContent = 'Agenda de notificações: ainda não conferida nesta abertura.';
+  } else if (scheduleInfo.pending > 0) {
+    $('schedule-status').textContent = 'Agenda de notificações: ' + scheduleInfo.pending + ' aviso(s) aguardando no Android' +
+      (scheduleInfo.nextAt ? '; próximo em ' + scheduleInfo.nextAt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + '.';
+  } else {
+    $('schedule-status').textContent = 'Agenda de notificações: nenhum aviso aguardando. Toque em “Reagendar lembretes agora” e confira a permissão.';
+  }
 }
 
 function render() {
   const now = new Date();
   $('header-date').textContent = formatDateHeader(now);
+  renderHealth(now);
   renderNext(now);
   renderStats(now);
   renderToday(now);
@@ -312,6 +382,11 @@ async function setupNotificationChannelAndActions() {
         const notification = event && event.notification ? event.notification : {};
         const extra = notification.extra || notification.data || {};
         if (!extra.reminderId) return;
+        if (extra.reminderId === Logic.HEALTH_REMINDER_ID) {
+          if (event.actionId === 'snooze') await snoozeReminder(extra.reminderId, extra.dateKey || Logic.dateKey(new Date()));
+          else openHealthPanel('Confirma a creatina e registra a água aí, Ed.');
+          return;
+        }
         if (event.actionId === 'done') await markDone(extra.reminderId, extra.dateKey || Logic.dateKey(new Date()));
         else if (event.actionId === 'snooze') await snoozeReminder(extra.reminderId, extra.dateKey || Logic.dateKey(new Date()));
         else {
@@ -390,14 +465,29 @@ async function rebuildNotifications() {
       .map(item => ({ id: item.id }));
     if (toCancel.length) await notifications.cancel({ notifications: toCancel });
 
+    state = Logic.ensureHealthSchedule(state, new Date(), 30);
+    saveState();
     const plan = Logic.buildNotificationPlan(state, new Date(), 30);
     for (let i = 0; i < plan.length; i += 100) {
       await notifications.schedule({ notifications: plan.slice(i, i + 100) });
     }
-    return { ok: true, count: plan.length };
+    let pendingAfter = [];
+    try {
+      const pendingResult = await notifications.getPending();
+      pendingAfter = pendingResult && pendingResult.notifications ? pendingResult.notifications : [];
+    } catch (error) { pendingAfter = []; }
+    scheduleInfo = {
+      count: plan.length,
+      pending: pendingAfter.length,
+      nextAt: plan.length ? plan[0].schedule.at : null
+    };
+    renderSettings();
+    return { ok: pendingAfter.length > 0 || plan.length === 0, count: plan.length, pending: pendingAfter.length };
   } catch (error) {
     console.warn('Falha ao reagendar notificações', error);
-    return { ok: false, reason: 'error', count: 0 };
+    scheduleInfo = { count: 0, pending: 0, nextAt: null };
+    renderSettings();
+    return { ok: false, reason: 'error', count: 0, pending: 0 };
   }
 }
 
@@ -435,7 +525,9 @@ async function undoCompletion(id) {
 }
 
 async function snoozeReminder(id, dayKey) {
-  const reminder = reminderById(id);
+  const reminder = id === Logic.HEALTH_REMINDER_ID
+    ? { id, title: 'Creatina + água', icon: '💪', time: '08:00' }
+    : reminderById(id);
   if (!reminder) return;
   const now = new Date();
   const key = dayKey || Logic.dateKey(now);
@@ -459,6 +551,39 @@ async function snoozeReminder(id, dayKey) {
   });
   await vibrate('LIGHT');
   await afterStateChange('Adiado por 10 minutos. O meme volta já já.');
+}
+
+
+async function addWater(amount) {
+  state = Logic.addWater(state, amount, new Date());
+  await vibrate('LIGHT');
+  const day = Logic.healthDay(state, Logic.dateKey(new Date()));
+  await afterStateChange(day.waterMl >= Logic.WATER_GOAL_ML
+    ? 'Meta de 3 litros batida hoje! 🎉'
+    : 'Água registrada: ' + formatMl(day.waterMl) + ' de ' + formatMl(Logic.WATER_GOAL_ML) + '.');
+}
+
+async function undoWater() {
+  state = Logic.undoWater(state, new Date());
+  await afterStateChange('Último registro de água desfeito.');
+}
+
+async function setWaterFromInput() {
+  const input = $('water-adjust-input');
+  const value = Number(input.value);
+  if (!Number.isFinite(value) || value < 0 || value > 10000) {
+    showToast('Digite um total entre 0 e 10.000 ml.');
+    return;
+  }
+  state = Logic.setWater(state, value, new Date());
+  input.value = '';
+  await afterStateChange('Total de água ajustado para ' + formatMl(value) + '.');
+}
+
+async function setCreatine(status) {
+  state = Logic.setCreatine(state, status, new Date());
+  await vibrate(status === 'done' ? 'MEDIUM' : 'LIGHT');
+  await afterStateChange(status === 'done' ? 'Creatina confirmada hoje ✅' : 'Anotado: creatina não tomada hoje.');
 }
 
 function openEditor(reminder) {
@@ -567,10 +692,17 @@ async function testNotification() {
         actionTypeId: 'LEMBRA_MEME_ACTIONS',
         iconColor: '#ff7a1a',
         autoCancel: true,
-        extra: { kind: 'test' }
+        extra: { kind: 'test', reminderId: Logic.HEALTH_REMINDER_ID, dateKey: Logic.dateKey(new Date()) }
       }]
     });
-    showToast('Teste agendado. A notificação chega em 5 segundos.');
+    let confirmed = false;
+    try {
+      const pending = await notifications.getPending();
+      confirmed = Boolean(pending && pending.notifications && pending.notifications.some(item => item.extra && item.extra.kind === 'test'));
+    } catch (error) { confirmed = false; }
+    showToast(confirmed
+      ? 'Teste confirmado na agenda. A notificação chega em 5 segundos.'
+      : 'Teste enviado, mas o Android não confirmou na lista de pendentes.');
   } catch (error) {
     showToast('Não consegui agendar o teste neste aparelho.');
   }
@@ -614,8 +746,8 @@ async function importBackup(file) {
     const text = await file.text();
     const parsed = JSON.parse(text);
     const imported = Logic.normalizeState(parsed.state || parsed);
-    if (!imported.reminders.length) throw new Error('sem lembretes');
-    if (!confirm('Importar ' + imported.reminders.length + ' lembrete(s) e substituir os atuais?')) return;
+    if (!imported.reminders.length && !parsed.state && !parsed.health) throw new Error('sem lembretes');
+    if (!confirm('Importar o backup e substituir os dados atuais?')) return;
     state = imported;
     memeIndex = Math.abs(state.lastMemeIndex || 0) % MEMES.length;
     setMeme(memeIndex, true);
@@ -672,7 +804,24 @@ function bindEvents() {
   });
 
   $('btn-next-done').addEventListener('click', async () => {
-    if (currentNext) await markDone(currentNext.reminder.id, currentNext.dateKey);
+    if (!currentNext) return;
+    if (currentNext.health) openHealthPanel('Confirma a creatina e registra a água aí, Ed.');
+    else await markDone(currentNext.reminder.id, currentNext.dateKey);
+  });
+  $('btn-water-250').addEventListener('click', () => addWater(250));
+  $('btn-water-500').addEventListener('click', () => addWater(500));
+  $('btn-water-undo').addEventListener('click', undoWater);
+  $('btn-water-set').addEventListener('click', setWaterFromInput);
+  $('water-adjust-input').addEventListener('keydown', event => { if (event.key === 'Enter') setWaterFromInput(); });
+  $('btn-creatine-done').addEventListener('click', () => setCreatine('done'));
+  $('btn-creatine-not').addEventListener('click', () => setCreatine('not'));
+  $('btn-reschedule').addEventListener('click', async () => {
+    if (permissionState !== 'granted') await requestPermissions();
+    const result = await rebuildNotifications();
+    showToast(result.ok
+      ? 'Lembretes reagendados: ' + result.pending + ' aviso(s) aguardando no Android.'
+      : 'Não consegui confirmar a agenda. Confira a permissão de notificações.');
+    render();
   });
   $('btn-next-snooze').addEventListener('click', async () => {
     if (currentNext) await snoozeReminder(currentNext.reminder.id, currentNext.dateKey);
@@ -740,6 +889,9 @@ async function init() {
   setTimeout(() => $('splash').classList.add('hidden'), 900);
   await setupNotificationChannelAndActions();
   await checkPermissions();
+  if (LocalNotifications() && (permissionState === 'prompt' || permissionState === 'prompt-with-rationale')) {
+    await requestPermissions();
+  }
   if (permissionState === 'granted') await rebuildNotifications();
 }
 
